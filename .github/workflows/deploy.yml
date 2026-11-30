@@ -8,9 +8,6 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./2_Cloudflare
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -21,9 +18,9 @@ jobs:
           node-version: '24'
 
       - name: Install dependencies
-        run: npm install
+        run: npm install -g wrangler
 
       - name: Deploy with Wrangler
-        run: npx wrangler deploy
+        run: wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
