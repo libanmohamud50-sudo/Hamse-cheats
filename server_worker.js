@@ -103,18 +103,10 @@ export default {
 
     if (request.method === "OPTIONS") return new Response(null, { status: 200, headers: cors });
 
-  // Route for android/@online_update (Client compatibility)
-  if (path.includes("@online_update")) {
-    return new Response(JSON.stringify({ status: true, message: "Online update active" }), { 
-      status: 200, 
-      headers: { ...cors, "Content-Type": "application/json" } 
-    });
-  }
-  
-
-    // 0. POST HANDLER FOR LUA LOADER
+  // LUA LOADER EARLY INTERCEPT
   if (request.method === "POST") {
-    const body = await request.text();
+    const cloned = request.clone();
+    const body = await cloned.text();
     const params = new URLSearchParams(body);
     const keyPath = params.get("key_path");
     if (keyPath) {
@@ -127,10 +119,19 @@ export default {
         return new Response("Server upstream error: " + err.message, { status: 502 });
       }
     }
-    return new Response("Invalid POST", { status: 400 });
   }
 
-  // 1. PROXY (LUA FILES)
+
+  // Route for android/@online_update (Client compatibility)
+  if (path.includes("@online_update")) {
+    return new Response(JSON.stringify({ status: true, message: "Online update active" }), { 
+      status: 200, 
+      headers: { ...cors, "Content-Type": "application/json" } 
+    });
+  }
+  
+
+    // 1. PROXY (LUA FILES)
     if (isProxy) {
       const filePath = path.replace(/^\//, "");
       const rawUrl = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${BRANCH}/${filePath}`;
