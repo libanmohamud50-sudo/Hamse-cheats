@@ -77,6 +77,15 @@ function md5(string) {
     return temp.toLowerCase();
 }
 
+
+function xorCrypt(data, key) {
+  let out = "";
+  for (let i = 0; i < data.length; i++) {
+    out += String.fromCharCode(data.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+  }
+  return out;
+}
+
 export default {
   async fetch(request, env) {
     const ORIGIN = "https://libanmohamud50-sudo.github.io";

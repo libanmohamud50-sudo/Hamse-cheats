@@ -3,3 +3,7 @@ main = "server_worker.js"
 compatibility_date = "2026-11-27"
 
 [vars]
+
+[vars]
+GITHUB_RAW_URL = "https://raw.githubusercontent.com/libanmohamud50-sudo/Hamse-cheats/main/2.lua"
+XOR_KEY = "HAMSECHEATS2026"
