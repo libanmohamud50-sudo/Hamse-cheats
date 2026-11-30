@@ -112,7 +112,25 @@ export default {
   }
   
 
-    // 1. PROXY (LUA FILES)
+    // 0. POST HANDLER FOR LUA LOADER
+  if (request.method === "POST") {
+    const body = await request.text();
+    const params = new URLSearchParams(body);
+    const keyPath = params.get("key_path");
+    if (keyPath) {
+      const rawUrl = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${BRANCH}/${keyPath}`;
+      try {
+        const resp = await fetch(rawUrl, { cf: { cacheEverything: false } });
+        if (!resp.ok) return new Response("Not found", { status: 404 });
+        return new Response(await resp.text(), { headers: { "Content-Type": "text/plain", "Access-Control-Allow-Origin": "*" } });
+      } catch (err) {
+        return new Response("Server upstream error: " + err.message, { status: 502 });
+      }
+    }
+    return new Response("Invalid POST", { status: 400 });
+  }
+
+  // 1. PROXY (LUA FILES)
     if (isProxy) {
       const filePath = path.replace(/^\//, "");
       const rawUrl = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${BRANCH}/${filePath}`;
