@@ -94,6 +94,15 @@ export default {
 
     if (request.method === "OPTIONS") return new Response(null, { status: 200, headers: cors });
 
+  // Route for android/@online_update (Client compatibility)
+  if (path.includes("@online_update")) {
+    return new Response(JSON.stringify({ status: true, message: "Online update active" }), { 
+      status: 200, 
+      headers: { ...cors, "Content-Type": "application/json" } 
+    });
+  }
+  
+
     // 1. PROXY (LUA FILES)
     if (isProxy) {
       const filePath = path.replace(/^\//, "");
