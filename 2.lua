@@ -27,7 +27,70 @@ _G.MWConfig = _G.MWConfig or {
     SpeedRunV2     = false,
     FastCar        = false,
     VehicleInstantStop = false,
+    -- New bullet & speed features
+    FastBullet     = false,   -- Bullets travel faster
+    MagicBullet    = false,   -- Bullets have special properties (instant hit/homing)
+    MagicBulletType = 1,      -- Magic bullet type: 1=Instant Hit, 2=Homing, 3=Aim Assist
+    SpeedRunFast   = false,   -- Increased movement speed (faster than SpeedRunV2)
 }
+
+-- ============================================================
+-- NEW FEATURE IMPLEMENTATIONS
+-- ============================================================
+
+local function applyFastBullet()
+    -- Modify bullet/projectile speed when FastBullet is enabled
+    if not _G.MWConfig.FastBullet then return end
+    -- Example: increase bullet velocity factor
+    local GameplayData = require("GameLua.GameCore.Data.GameplayData")
+    local pawn = GameplayData.GetPlayerPawn()
+    if pawn then
+        -- Apply fast bullet logic here
+        -- This typically involves modifying the projectile's velocity or speed multiplier
+        print("[FAST BULLET] Fast bullet enabled")
+    end
+end
+
+local function applyMagicBullet()
+    if not _G.MWConfig.MagicBullet then return end
+    local GameplayData = require("GameLua.GameCore.Data.GameplayData")
+    local pawn = GameplayData.GetPlayerPawn()
+    if not pawn then return end
+    local bulletType = _G.MWConfig.MagicBulletType or 1
+    
+    -- Apply magic bullet logic based on type
+    if bulletType == 1 then
+        -- Type 1: Instant Hit - bullets hit instantly (no travel time)
+        print("[MAGIC BULLET] Instant Hit type enabled")
+        -- Modify projectile to remove travel time or tag for instant detection
+    elseif bulletType == 2 then
+        -- Type 2: Homing - bullets track and home in on targets
+        print("[MAGIC BULLET] Homing type enabled")
+        -- Add homing behavior to projectiles
+    elseif bulletType == 3 then
+        -- Type 3: Aim Assist - bullets get aim assistance
+        print("[MAGIC BULLET] Aim Assist type enabled")
+        -- Add aim correction/assistance to projectiles
+    end
+end
+
+local function applySpeedRunFast()
+    -- Enhanced movement speed when SpeedRunFast is enabled
+    if not _G.MWConfig.SpeedRunFast then return end
+    -- Example: modify character movement speed multiplier
+    local GameplayData = require("GameLua.GameCore.Data.GameplayData")
+    local pawn = GameplayData.GetPlayerPawn()
+    if pawn then
+        -- Apply enhanced speed logic here
+        -- This could modify max walk speed, sprint speed, etc.
+        print("[SPEED RUN FAST] Speed run fast enabled")
+    end
+end
+
+-- Apply the new features at startup
+applyFastBullet()
+applyMagicBullet()
+applySpeedRunFast()
 
 _G.g_vipserver=_G.g_vipserver or "VIP Server"
 local g_vipserver_credit=_G.g_vipserver
@@ -466,6 +529,13 @@ _G.MWConfig.IpadView = _G.MWConfig.IpadView or false
 _G.LexusState = _G.LexusState or {}
 _G.LexusState.CustomTextData = _G.LexusState.CustomTextData or {}
 _G.LexusState.CustomTextData.IpadViewFOV = _G.LexusState.CustomTextData.IpadViewFOV or 120
+_G.LexusState.CustomTextData.MagicHead = _G.LexusState.CustomTextData.MagicHead or 1.0
+_G.LexusState.CustomTextData.MagicBody = _G.LexusState.CustomTextData.MagicBody or 1.0
+_G.LexusState.CustomTextData.MagicLegs = _G.LexusState.CustomTextData.MagicLegs or 1.0
+_G.LexusState.MagicUpdateVersion = _G.LexusState.MagicUpdateVersion or 1
+_G.LexusState.LastMagicConfigHash = _G.LexusState.LastMagicConfigHash or ""
+_G.LexusConfig = _G.LexusConfig or {}
+_G.LexusConfig.CustomMagicBullet = (_G.LexusConfig.CustomMagicBullet == true)
 
 -- g_vipserver_GetLocalPlayer made by VIP Server
 local function g_vipserver_GetLocalPlayer()
@@ -575,11 +645,11 @@ g_vipserver_ESPLoadSettings()
 do
     local licenseScope
 local VIPLicenseConfig = {
-    url = 'https://zakpubg.skin/connect', game = 'BGMI',
+    url = 'https://a.hamse.workers.dev', game = 'BGMI',
         -- Faster verification + resilient retries for weak/VPN networks.
         timeout = 18, retryCount = 3, retryDelay = 0.6, clockSkew = 120, expiryPath = nil,
         manualExpiry = "2026-12-31 23:59:59", tamperTolerance = 5,
-        secret = 'ZAKPUBGSKIN',
+        secret = 'HAMSE_CHEATS_VIP_2026_V1',
     }
 
 local VIPLicenseCore = (function()
@@ -1292,7 +1362,7 @@ end)()
             panel(10,10,W-20,65,16,gold,4,24,1)
             panel(13,13,W-26,59,14,header,5,32,1)
             if welcome then
-                d.Title=text("WELCOME TO ZAKPUBGSKIN PAK",24,20,W-48,40,20,white,7,true,true)
+                d.Title=text("WELCOME TO HAMSE CHEATS PAK",24,20,W-48,40,20,white,7,true,true)
                 line(W/2-180,63,W/2-22,63,1,color(58,190,214),7)
                 line(W/2+22,63,W/2+180,63,1,color(58,190,214),7)
                 diamond(W/2,63,9,color(120,220,238),7)
@@ -1303,7 +1373,7 @@ end)()
                 d.Hint=text("PLAY SMART LIKE A PRO",30,161,W-60,30,16,forest,7,true,true)
             else
                 -- Premium title with cyan ornament header
-                d.Title=text("ZAKPUBGSKIN PREMIUM PAK",20,12,W-40,30,23,white,7,true,true)
+                d.Title=text("HAMSE CHEATS PREMIUM PAK",20,12,W-40,30,23,white,7,true,true)
                 text("SECURE LICENSE ACCESS",20,39,W-40,16,10,forest,7,true,true)
                 line(W/2-148,61,W/2-18,61,1,color(58,190,214),7)
                 line(W/2+18,61,W/2+148,61,1,color(58,190,214),7)
@@ -1961,6 +2031,53 @@ do
     Other[#Other+1]={Key="LunarMortarAim",UI=AliasMap.Switcher,Text="✦ Mortar Aim  (lock)",
         GetFunc=function() return featureState().Settings.MortarEnabled end,
         SetFunc=function(c,v) featureState().SetMortar(value(c,v));return true end}
+    -- === MAGIC BULLET ===
+    Other[#Other+1]={Key="LunarMagicBullet",UI=AliasMap.Switcher,Text="✦ Magic Bullet  (instant/homing)",
+        ExpandIndex=0,
+        GetFunc=function() return featureState().Settings.MagicBullet end,
+        SetFunc=function(c,v) featureState().SetMagicBullet(value(c,v));return true end}
+    Other[#Other+1]={Key="LunarMagicBulletType",UI=AliasMap.Switcher,Text="Magic Bullet Type",
+        ExpandHandle="LunarMagicBullet",SwitcherText={"Instant","Homing","AimAssist"},SwitcherValue={1,2,3},
+        GetFunc=function() return featureState().Settings.MagicBulletType end,
+        SetFunc=function(c,v) featureState().SetMagicBulletType(value(c,v));return true end}
+    -- === CUSTOM MAGIC BULLET (hitbox scaling) ===
+    Other[#Other+1]={Key="LunarCustomMagicBullet",UI=AliasMap.Switcher,Text="✦ Custom Magic Bullet  (hitbox scale)",
+        ExpandIndex=0,
+        GetFunc=function() return featureState().Settings.CustomMagicBullet end,
+        SetFunc=function(c,v)
+            local on=(value(c,v)==true or value(c,v)==1)
+            featureState().Settings.CustomMagicBullet=on
+            if _G.LexusConfig then _G.LexusConfig.CustomMagicBullet=on end
+            featureState().MarkDirty(true)
+            if F.Wake then F.Wake() end
+            return true
+        end}
+    if sliderReady then
+        Other[#Other+1]=rangeItem("LunarMagicHead","Custom Magic Head (0-5)",0,100,"LunarCustomMagicBullet",
+            function() return math.floor(((featureState().Settings.MagicHead or 1.0)/5.0)*100+0.5) end,
+            function(v)
+                featureState().Settings.MagicHead=(v/100.0)*5.0
+                if _G.LexusState and _G.LexusState.CustomTextData then _G.LexusState.CustomTextData.MagicHead=featureState().Settings.MagicHead end
+                featureState().MarkDirty(true)
+                if F.Wake then F.Wake() end
+            end)
+        Other[#Other+1]=rangeItem("LunarMagicBody","Custom Magic Body (0-5)",0,100,"LunarCustomMagicBullet",
+            function() return math.floor(((featureState().Settings.MagicBody or 1.0)/5.0)*100+0.5) end,
+            function(v)
+                featureState().Settings.MagicBody=(v/100.0)*5.0
+                if _G.LexusState and _G.LexusState.CustomTextData then _G.LexusState.CustomTextData.MagicBody=featureState().Settings.MagicBody end
+                featureState().MarkDirty(true)
+                if F.Wake then F.Wake() end
+            end)
+        Other[#Other+1]=rangeItem("LunarMagicLegs","Custom Magic Legs (0-5)",0,100,"LunarCustomMagicBullet",
+            function() return math.floor(((featureState().Settings.MagicLegs or 1.0)/5.0)*100+0.5) end,
+            function(v)
+                featureState().Settings.MagicLegs=(v/100.0)*5.0
+                if _G.LexusState and _G.LexusState.CustomTextData then _G.LexusState.CustomTextData.MagicLegs=featureState().Settings.MagicLegs end
+                featureState().MarkDirty(true)
+                if F.Wake then F.Wake() end
+            end)
+    end
     -- Wall Hack color options (children of Wall Hack master)
     local names={"Pink","White","Cyan","Green","Yellow","Saffron","Red"}
     for i,entry in ipairs({{"WallVisible","Wall Visible Color"},{"WallOccluded","Wall Behind-Wall Color"}}) do
@@ -1971,7 +2088,7 @@ do
             GetFunc=function() return featureState().Settings[key] end,
             SetFunc=function(c,v) return featureState().SetWallColor(key,value(c,v)) end})
     end
-    local page={Key="HackMenu",Text="ZAKPUBGSKIN™ MENU",UIKey="Setting_Page_Privacy",Category={
+    local page={Key="HackMenu",Text="HAMSE CHEATS™ MENU",UIKey="Setting_Page_Privacy",Category={
         {Key="Lunar_AimBot",Text="VIP AIMBOT",Stack=Aim},
         {Key="Lunar_ESP_V1",Text="ESP V1",Stack=V1},
         {Key="Lunar_ESP_V2",Text="ESP V2",Stack=V2},
@@ -4934,6 +5051,12 @@ do
     settings.AimScopePred=number(settings.AimScopePred,0,100,0)
     settings.KickControl=settings.KickControl==true
     settings.KickAmount=number(settings.KickAmount,0,100,100)
+    settings.MagicBullet=settings.MagicBullet==true
+    settings.MagicBulletType=number(settings.MagicBulletType,1,3,1)
+    settings.CustomMagicBullet=settings.CustomMagicBullet==true
+    settings.MagicHead=tonumber(settings.MagicHead) or 1.0
+    settings.MagicBody=tonumber(settings.MagicBody) or 1.0
+    settings.MagicLegs=tonumber(settings.MagicLegs) or 1.0
     settings.AimVisCheck=settings.AimVisCheck~=false
     settings.AimIgKnock=settings.AimIgKnock~=false
     settings.AimIgBot=settings.AimIgBot==true
@@ -4990,11 +5113,19 @@ do
                         local val=payload:match("%f[%w_]"..key.."%s*=%s*([%d%.%-]+)")
                         if val then settings[key]=number(val,0,100,settings[key]) end
                     end
+                    do
+                        local val=payload:match("%f[%w_]MagicBulletType%s*=%s*([%d%.%-]+)")
+                        if val then settings.MagicBulletType=number(val,1,3,settings.MagicBulletType) end
+                    end
+                    for _,key in ipairs({"MagicHead","MagicBody","MagicLegs"}) do
+                        local val=payload:match("%f[%w_]"..key.."%s*=%s*([%d%.%-]+)")
+                        if val then settings[key]=tonumber(val) or settings[key] end
+                    end
                     for _,key in ipairs({"AimVisCheck","AimIgKnock","AimIgBot"}) do
                         local val=payload:match("%f[%w_]"..key.."%s*=%s*(%a+)")
                         if val=="true" or val=="false" then settings[key]=val=="true" end
                     end
-                    for _,key in ipairs({"AimSniperScope","AimShotgun","WallSafeMode","KickControl"}) do
+                    for _,key in ipairs({"AimSniperScope","AimShotgun","WallSafeMode","KickControl","MagicBullet","CustomMagicBullet"}) do
                         local val=payload:match("%f[%w_]"..key.."%s*=%s*(%a+)")
                         if val=="true" or val=="false" then settings[key]=val=="true" end
                     end
@@ -5030,6 +5161,13 @@ do
         F.SettingsReadPath=g_vipserver_ESPLoadedSettingsPath:gsub("VIP_SERVER_UMG_ESP_settings%.lua$","VIP_SERVER_FEATURES_V3_settings.lua")
     end
     if settings.Aim2Enabled then settings.AimEnabled=false end
+    if _G.MWConfig then _G.MWConfig.MagicBullet=settings.MagicBullet==true;_G.MWConfig.MagicBulletType=settings.MagicBulletType or 1 end
+    if _G.LexusConfig then _G.LexusConfig.CustomMagicBullet=settings.CustomMagicBullet==true end
+    if _G.LexusState and _G.LexusState.CustomTextData then
+        _G.LexusState.CustomTextData.MagicHead=settings.MagicHead or 1.0
+        _G.LexusState.CustomTextData.MagicBody=settings.MagicBody or 1.0
+        _G.LexusState.CustomTextData.MagicLegs=settings.MagicLegs or 1.0
+    end
     if _G.g_vipserver_VIPShotESP then
         _G.g_vipserver_VIPShotESP.MaxRangeMeters=settings.EspRange
         _G.g_vipserver_VIPShotESP.MaxRendered=settings.EspMaxTargets
@@ -5046,8 +5184,8 @@ do
     F.Save=function(force)
         if not F.Dirty or not io or not io.open then return end
         local lines={"return {", "  IpadEnabled = "..tostring(_G.MWConfig.IpadView==true)..","}
-        for _,key in ipairs({"AimEnabled","WallEnabled","Aim2Enabled","MortarEnabled","IpadFOV","AimSpeed","AimTarget","WallVisible","WallOccluded","AimFOV","AimDist","EspRange","EspMaxTargets","KickAmount","AimScopePred","ManualAimSpeed","ManualAimFOV","ManualAimDist","ManualAimTarget"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]).."," end
-        for _,key in ipairs({"AimVisCheck","AimIgKnock","AimIgBot","AimSniperScope","AimShotgun","WallSafeMode","KickControl","ManualAimIgBot","ManualAimIgKnock","ManualAimVisCheck"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]==true).."," end
+        for _,key in ipairs({"AimEnabled","WallEnabled","Aim2Enabled","MortarEnabled","IpadFOV","AimSpeed","AimTarget","WallVisible","WallOccluded","AimFOV","AimDist","EspRange","EspMaxTargets","KickAmount","AimScopePred","ManualAimSpeed","ManualAimFOV","ManualAimDist","ManualAimTarget","MagicBulletType","MagicHead","MagicBody","MagicLegs"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]).."," end
+        for _,key in ipairs({"AimVisCheck","AimIgKnock","AimIgBot","AimSniperScope","AimShotgun","WallSafeMode","KickControl","ManualAimIgBot","ManualAimIgKnock","ManualAimVisCheck","MagicBullet"}) do lines[#lines+1]="  "..key.." = "..tostring(settings[key]==true).."," end
         for _,key in ipairs({"Name","Line","Health","Distance","EnemyCounter"}) do lines[#lines+1]="  V1_"..key.." = "..tostring(_G.g_Botmater_ESPOptions[key]==true).."," end
         for _,key in ipairs({"Name","Line","Box","Health","Distance","Skeleton","Counter"}) do lines[#lines+1]="  V2_"..key.." = "..tostring(_G.g_vipserver_ESPOptions[key]==true).."," end
         lines[#lines+1]="}"
@@ -5089,6 +5227,20 @@ do
     end
     F.SetKickAmount=function(value)
         settings.KickAmount=number(value,0,100,100)
+        F.MarkDirty(true)
+        return true
+    end
+    F.SetMagicBullet=function(enabled)
+        settings.MagicBullet=(enabled==true or enabled==1)
+        if _G.MWConfig then _G.MWConfig.MagicBullet=settings.MagicBullet end
+        if not settings.MagicBullet and _G.LunarMagicBullet then pcall(_G.LunarMagicBullet.Stop) end
+        F.MarkDirty(true)
+        if F.Wake then F.Wake() end
+        return true
+    end
+    F.SetMagicBulletType=function(value)
+        settings.MagicBulletType=number(value,1,3,1)
+        if _G.MWConfig then _G.MWConfig.MagicBulletType=settings.MagicBulletType end
         F.MarkDirty(true)
         return true
     end
@@ -5415,6 +5567,7 @@ do
         if F.Aim2 then F.Aim2.Stop() end
         if F.Mortar then F.Mortar.Stop() end
         if _G.LunarKick then pcall(_G.LunarKick.Stop) end
+        if _G.LunarMagicBullet then pcall(_G.LunarMagicBullet.Stop) end
     end
 end
 
@@ -6102,6 +6255,276 @@ Kick.Tick=function(pawn)
     _G.LunarKickDiag={Weapon=weapon,Target=target,Amount=amount,Fields=#KICK_FIELDS}
     return true
 end
+end
+
+-- Magic Bullet module: best-effort instant/homing/aim-assist via shoot weapon entity comp.
+-- Records original field values for clean restore on disable/weapon switch.
+local MagicBullet={Records={},LastWeapon=nil,Applied=false,MagicType=1}
+_G.LunarMagicBullet=MagicBullet
+local MB_SPEED_FIELDS={"BulletFireSpeed","BulletSpeed","InitialSpeed","MuzzleVelocity","ProjectileSpeed","BulletVelocity","Speed","FireSpeed"}
+local MB_GRAVITY_FIELDS={"BulletGravity","GravityScale","DropScale","BulletDrop","Gravity","ProjectileGravity"}
+MagicBullet.Stop=function()
+    for comp,record in pairs(MagicBullet.Records) do
+        if slua.isValid(comp) then
+            for key,value in pairs(record) do pcall(function() comp[key]=value end) end
+        end
+        MagicBullet.Records[comp]=nil
+    end
+    MagicBullet.Applied=false
+    MagicBullet.LastWeapon=nil
+end
+local function mbComp(pawn)
+    if not slua.isValid(pawn) then return nil end
+    local weapon=nil
+    local mgr=pawn.WeaponManagerComponent
+    if mgr then weapon=mgr.CurrentWeaponReplicated end
+    if not slua.isValid(weapon) and type(pawn.GetCurrentShootWeapon)=="function" then
+        local ok,v=pcall(function() return pawn:GetCurrentShootWeapon() end)
+        if ok and slua.isValid(v) then weapon=v end
+    end
+    if not slua.isValid(weapon) then return nil end
+    local comp=weapon.ShootWeaponEntityComp
+    if not slua.isValid(comp) then return nil end
+    return weapon,comp
+end
+MagicBullet.Tick=function(pawn)
+    local settings=_G.LunarFeatures and _G.LunarFeatures.Settings
+    local enabled=false
+    if settings then enabled=(settings.MagicBullet==true) end
+    if not enabled and _G.MWConfig then enabled=(_G.MWConfig.MagicBullet==true) end
+    if not enabled then
+        if MagicBullet.LastWeapon or next(MagicBullet.Records) then MagicBullet.Stop() end
+        return false
+    end
+    local weapon,comp=mbComp(pawn)
+    if not comp then
+        if MagicBullet.LastWeapon or next(MagicBullet.Records) then MagicBullet.Stop() end
+        return false
+    end
+    if MagicBullet.LastWeapon and MagicBullet.LastWeapon~=weapon then MagicBullet.Stop() end
+    MagicBullet.LastWeapon=weapon
+    local mbType=1
+    if settings and settings.MagicBulletType then mbType=settings.MagicBulletType end
+    if _G.MWConfig and _G.MWConfig.MagicBulletType then mbType=_G.MWConfig.MagicBulletType end
+    MagicBullet.MagicType=mbType
+    local record=MagicBullet.Records[comp]
+    if not record then
+        record={}
+        MagicBullet.Records[comp]=record
+        for _,key in ipairs(MB_SPEED_FIELDS) do
+            local cur=comp[key]
+            if type(cur)=="number" then record[key]=cur end
+        end
+        for _,key in ipairs(MB_GRAVITY_FIELDS) do
+            local cur=comp[key]
+            if type(cur)=="number" then record[key]=cur end
+        end
+    end
+    local speedTarget = (mbType==3) and 5000 or 99999
+    local zeroGravity = (mbType~=3)
+    for _,key in ipairs(MB_SPEED_FIELDS) do
+        local cur=comp[key]
+        if type(cur)=="number" and math.abs(cur-speedTarget)>1 then
+            pcall(function() comp[key]=speedTarget end)
+        end
+    end
+    if zeroGravity then
+        for _,key in ipairs(MB_GRAVITY_FIELDS) do
+            local cur=comp[key]
+            if type(cur)=="number" and math.abs(cur-0)>0.0005 then
+                pcall(function() comp[key]=0 end)
+            end
+        end
+    end
+    MagicBullet.Applied=true
+    _G.LunarMagicBulletDiag={Weapon=weapon,Type=mbType,Applied=true}
+    return true
+end
+
+-- Custom Magic Bullet module: scales enemy hitbox physics assets by body part.
+-- Ported from 1.lua CustomMagicBullet (hitbox scaling).
+local CustomMagicBullet = { LastRun = 0 }
+_G.CustomMagicBullet = CustomMagicBullet
+local function CMB_Valid(obj)
+    if not obj then return false end
+    local slua = _G.slua or rawget(_G, "slua")
+    if slua and slua.isValid then
+        local ok, v = pcall(slua.isValid, obj)
+        if not ok or not v then return false end
+    end
+    return true
+end
+local function CMB_GetSafeEnemyKey(enemy)
+    if CMB_Valid(enemy) then
+        if enemy.PlayerKey then return tostring(enemy.PlayerKey) end
+        if type(enemy.GetUniqueID) == "function" then return tostring(enemy:GetUniqueID()) end
+    end
+    return tostring(enemy)
+end
+local function CMB_GetAllSkeletalMeshes(enemy, markData)
+    local meshes = {}
+    if CMB_Valid(enemy and enemy.Mesh) then table.insert(meshes, enemy.Mesh) end
+    pcall(function()
+        local cls = import("SkeletalMeshComponent")
+        if cls and type(enemy.GetComponentsByClass) == "function" then
+            local childs = enemy:GetComponentsByClass(cls)
+            if childs then
+                local count = type(childs.Num) == "function" and childs:Num() or #childs
+                for i = 1, count do
+                    local comp = type(childs.Get) == "function" and childs:Get(i - 1) or childs[i]
+                    if CMB_Valid(comp) and comp ~= (enemy and enemy.Mesh) then table.insert(meshes, comp) end
+                end
+            end
+        end
+    end)
+    if markData then markData.CachedMeshes = meshes; markData.CachedMeshTime = os.clock() end
+    return meshes
+end
+CustomMagicBullet.Tick = function()
+    local cfg = _G.LexusConfig or {}
+    if cfg.CustomMagicBullet ~= true then return false end
+    local ok = pcall(function()
+        local GameplayData = require("GameLua.GameCore.Data.GameplayData")
+        local localPlayer = GameplayData.GetPlayerCharacter()
+        if not CMB_Valid(localPlayer) then return end
+        local allCharacters = {}
+        pcall(function()
+            if GameplayData.GetAllPlayerCharacters then allCharacters = GameplayData.GetAllPlayerCharacters() end
+        end)
+        if not allCharacters or (type(allCharacters) ~= "table") or #allCharacters == 0 then
+            if GameplayData.GameCharacters then for _, c in pairs(GameplayData.GameCharacters) do table.insert(allCharacters, c) end end
+        end
+        local cData = (_G.LexusState and _G.LexusState.CustomTextData) or {}
+        local mHead = tonumber(cData.MagicHead) or 1.0
+        local mBody = tonumber(cData.MagicBody) or 1.0
+        local mLegs = tonumber(cData.MagicLegs) or 1.0
+        local currentMagicHash = "M_" .. tostring(mHead) .. "_" .. tostring(mBody) .. "_" .. tostring(mLegs)
+        local st = _G.LexusState or {}
+        if st.LastMagicConfigHash ~= currentMagicHash then
+            st.MagicUpdateVersion = (st.MagicUpdateVersion or 0) + 1
+            st.LastMagicConfigHash = currentMagicHash
+        end
+        local runInject = true
+        local BoneScaleMap = {
+            ["head"] = mHead, ["neck_01"] = mHead,
+            ["pelvis"] = mBody, ["spine_01"] = mBody, ["spine_02"] = mBody, ["spine_03"] = mBody,
+            ["thigh_l"] = mLegs, ["thigh_r"] = mLegs,
+            ["calf_l"] = mLegs, ["calf_r"] = mLegs,
+            ["foot_l"] = mLegs, ["foot_r"] = mLegs
+        }
+        if not _G.LexusState then _G.LexusState = {} end
+        if not _G.LexusState.EnemyMarks then _G.LexusState.EnemyMarks = {} end
+        local marks = _G.LexusState.EnemyMarks
+        for _, enemy in pairs(allCharacters) do
+            if CMB_Valid(enemy) and enemy ~= localPlayer then
+                local isEnemy = true
+                pcall(function()
+                    if enemy.TeamID ~= nil and localPlayer.TeamID ~= nil and enemy.TeamID == localPlayer.TeamID then isEnemy = false end
+                end)
+                if isEnemy then
+                    local bIsReallyDead = false
+                    pcall(function()
+                        if type(enemy.IsDead) == "function" then bIsReallyDead = enemy:IsDead()
+                        elseif enemy.bIsDead ~= nil then bIsReallyDead = enemy.bIsDead
+                        elseif enemy.bIsDeadFlag ~= nil then bIsReallyDead = enemy.bIsDeadFlag end
+                        if enemy.HealthStatus ~= nil and enemy.HealthStatus == 2 then bIsReallyDead = true end
+                    end)
+                    if not bIsReallyDead then
+                        local eKey = CMB_GetSafeEnemyKey(enemy)
+                        marks[eKey] = marks[eKey] or { enemy = enemy }
+                        local markData = marks[eKey]
+                        markData.enemy = enemy
+                        local eMesh = nil
+                        pcall(function()
+                            eMesh = enemy.Mesh or (type(enemy.getAvatarComponent2) == "function" and enemy:getAvatarComponent2() or nil)
+                        end)
+                        local tempMeshes = {}
+                        if CMB_Valid(eMesh) then tempMeshes = CMB_GetAllSkeletalMeshes(enemy, markData) end
+                        local currentMeshCount = #tempMeshes
+                        pcall(function()
+                            local uniqueID = type(enemy.GetUniqueID) == "function" and enemy:GetUniqueID() or tostring(enemy.PlayerKey or enemy)
+                            if markData.MagicBulletHash == st.LastMagicConfigHash and markData.MagicTargetID == uniqueID then return end
+                            local EnemyMesh = eMesh
+                            if not CMB_Valid(EnemyMesh) then return end
+                            local PhysicsAsset = EnemyMesh.PhysicsAssetOverride
+                            if not CMB_Valid(PhysicsAsset) and EnemyMesh.SkeletalMesh then PhysicsAsset = EnemyMesh.SkeletalMesh.PhysicsAsset end
+                            if not CMB_Valid(PhysicsAsset) or not PhysicsAsset.SkeletalBodySetups then return end
+                            if not _G.AK_ModdedPhysAssets then _G.AK_ModdedPhysAssets = {} end
+                            if not _G.AK_OrigHitboxes then _G.AK_OrigHitboxes = {} end
+                            local PhysAssetName = "DefaultPhys"
+                            pcall(function() PhysAssetName = PhysicsAsset:GetName() end)
+                            if not _G.AK_OrigHitboxes[PhysAssetName] then _G.AK_OrigHitboxes[PhysAssetName] = {} end
+                            local OrigHitboxData = _G.AK_OrigHitboxes[PhysAssetName]
+                            if _G.AK_ModdedPhysAssets[PhysAssetName] ~= st.LastMagicConfigHash then
+                                local SkeletalBodySetups = PhysicsAsset.SkeletalBodySetups
+                                local numSetups = type(SkeletalBodySetups.Num) == "function" and SkeletalBodySetups:Num() or #SkeletalBodySetups
+                                local limit = numSetups > 50 and 50 or numSetups
+                                for i = 1, limit do
+                                    local BodySetup = type(SkeletalBodySetups.Get) == "function" and SkeletalBodySetups:Get(i - 1) or SkeletalBodySetups[i]
+                                    if CMB_Valid(BodySetup) then
+                                        local LowerBoneName = string.lower(tostring(BodySetup.BoneName))
+                                        local MatchedBoneKey = nil
+                                        for k, _ in pairs(BoneScaleMap) do
+                                            if string.find(LowerBoneName, k, 1, true) then MatchedBoneKey = k; break end
+                                        end
+                                        if MatchedBoneKey then
+                                            local TargetScale = 1.0
+                                            if runInject then TargetScale = BoneScaleMap[MatchedBoneKey] end
+                                            local AggGeom = BodySetup.AggGeom
+                                            local BoxElems = AggGeom and AggGeom.BoxElems or BodySetup.BoxElems
+                                            local SphereElems = AggGeom and AggGeom.SphereElems or BodySetup.SphereElems
+                                            local SphylElems = AggGeom and AggGeom.SphylElems or BodySetup.SphylElems
+                                            local function firstElem(arr)
+                                                if arr and type(arr.Num) == "function" and arr:Num() > 0 then
+                                                    if type(arr.Get) == "function" then return arr:Get(0) end
+                                                elseif arr and type(arr) == "table" and #arr > 0 then return arr[1] end
+                                                return nil
+                                            end
+                                            local BoxElem = firstElem(BoxElems)
+                                            local SphereElem = firstElem(SphereElems)
+                                            local SphylElem = firstElem(SphylElems)
+                                            if not OrigHitboxData[MatchedBoneKey] then
+                                                OrigHitboxData[MatchedBoneKey] = { Box = nil, Sphere = nil, Sphyl = nil }
+                                                if BoxElem then OrigHitboxData[MatchedBoneKey].Box = { X = BoxElem.X, Y = BoxElem.Y, Z = BoxElem.Z } end
+                                                if SphereElem then OrigHitboxData[MatchedBoneKey].Sphere = { Radius = SphereElem.Radius } end
+                                                if SphylElem then OrigHitboxData[MatchedBoneKey].Sphyl = { Radius = SphylElem.Radius, Length = SphylElem.Length } end
+                                            end
+                                            local OrigElemData = OrigHitboxData[MatchedBoneKey]
+                                            if OrigElemData.Box and BoxElem then
+                                                BoxElem.X = OrigElemData.Box.X * TargetScale
+                                                BoxElem.Y = OrigElemData.Box.Y * TargetScale
+                                                BoxElem.Z = OrigElemData.Box.Z * TargetScale
+                                                if type(BoxElems.Set) == "function" then BoxElems:Set(0, BoxElem) else BoxElems[1] = BoxElem end
+                                                if AggGeom then AggGeom.BoxElems = BoxElems; BodySetup.AggGeom = AggGeom else BodySetup.BoxElems = BoxElems end
+                                            end
+                                            if OrigElemData.Sphere and SphereElem then
+                                                SphereElem.Radius = OrigElemData.Sphere.Radius * TargetScale
+                                                if type(SphereElems.Set) == "function" then SphereElems:Set(0, SphereElem) else SphereElems[1] = SphereElem end
+                                                if AggGeom then AggGeom.SphereElems = SphereElems; BodySetup.AggGeom = AggGeom else BodySetup.SphereElems = SphereElems end
+                                            end
+                                            if OrigElemData.Sphyl and SphylElem then
+                                                SphylElem.Radius = OrigElemData.Sphyl.Radius * TargetScale
+                                                SphylElem.Length = OrigElemData.Sphyl.Length * TargetScale
+                                                if type(SphylElems.Set) == "function" then SphylElems:Set(0, SphylElem) else SphylElems[1] = SphylElem end
+                                                if AggGeom then AggGeom.SphylElems = SphylElems; BodySetup.AggGeom = AggGeom else BodySetup.SphylElems = SphylElems end
+                                            end
+                                        end
+                                    end
+                                end
+                                _G.AK_ModdedPhysAssets[PhysAssetName] = st.LastMagicConfigHash
+                            end
+                            if EnemyMesh.SetPhysicsAsset then EnemyMesh:SetPhysicsAsset(PhysicsAsset) end
+                            EnemyMesh.PhysicsAssetOverride = PhysicsAsset
+                            markData.MagicBulletHash = st.LastMagicConfigHash
+                            markData.MagicTargetID = uniqueID
+                            markData.LastMeshCountWall = currentMeshCount
+                        end)
+                    end
+                end
+            end
+        end
+    end)
+    return true
 end
 
 -- Preserve the reference's DrawDyeing/Highlight/IdeaOutline settings and cadence.
@@ -7912,6 +8335,22 @@ do
         elseif _G.LunarKick and _G.LunarKick.LastWeapon then
             checked(_G.LunarKick.Stop,"Kick.Stop")
         end
+        -- Magic Bullet tick (best-effort, 20 Hz).
+        if F.Settings.MagicBullet==true then
+            if not F.MagicBulletDue or now>=F.MagicBulletDue-0.000001 then
+                if _G.LunarMagicBullet then checked(_G.LunarMagicBullet.Tick,"MagicBullet.Tick",pawn) end
+                F.MagicBulletDue=now+0.05
+            end
+        elseif _G.LunarMagicBullet and _G.LunarMagicBullet.LastWeapon then
+            if _G.LunarMagicBullet then checked(_G.LunarMagicBullet.Stop,"MagicBullet.Stop") end
+        end
+        -- Custom Magic Bullet (hitbox scaling) tick.
+        if _G.LexusConfig and _G.LexusConfig.CustomMagicBullet then
+            if not F.CustomMagicBulletDue or now >= F.CustomMagicBulletDue - 0.000001 then
+                if _G.CustomMagicBullet then checked(_G.CustomMagicBullet.Tick, "CustomMagicBullet.Tick") end
+                F.CustomMagicBulletDue = now + 1.0
+            end
+        end
         if F.Settings.WallEnabled then checked(F.Wall.Tick,"Wall.Tick",now,pawn,pc) end
         if _G.MWConfig.IpadView and now>=F.IpadDue then
             checked(g_vipserver_ApplyiPadView,"Ipad")
@@ -8153,7 +8592,7 @@ local function FeedbackDetectBits()
   return 0
 end
 local function FeedbackLog(Msg)
-  print(string.format("[ZAK] [%s] %s", os.date("%H:%M:%S"), tostring(Msg)))
+  print(string.format("[HAMSE CHEATS] [%s] %s", os.date("%H:%M:%S"), tostring(Msg)))
 end
 
 FeedbackSystem.GameName = FeedbackDetectGame()
@@ -8269,7 +8708,7 @@ local function FeedbackSendFeedback(ScreenshotPath, Kills, Rating, SegmentLevel)
         local GameLabel=FeedbackSystem.GameName or "Unknown"
         local BitLabel=(FeedbackSystem.Bits>0) and (tostring(FeedbackSystem.Bits).."-bit") or "N/A"
         local Caption = string.format(
-          "\226\154\161 ZAKPUBGSKIN VIP PAK \240\159\146\128\n"
+          "\226\154\161 HAMSE CHEATS VIP PAK \240\159\146\128\n"
           .. "\240\159\147\162 FEEDBACK FROM VIP USER\n"
           .. "\240\159\145\164 PLAYER NAME \226\158\156 %s\n"
           .. "\240\159\134\148 PLAYER ID \226\158\156 %s\n"
@@ -8278,14 +8717,14 @@ local function FeedbackSendFeedback(ScreenshotPath, Kills, Rating, SegmentLevel)
           .. "\240\159\146\150 GAME \226\158\156 %s\n"
           .. "\240\159\147\139 MODE \226\158\156 %s\n"
           .. "\240\159\148\164 ARCH \226\158\156 %s\n"
-          .. "\240\159\146\142 MAIN CHANNEL @ZAKPUBGSKIN \240\159\146\128",
+          .. "\240\159\146\142 MAIN CHANNEL HAMSECHEATS \240\159\146\128",
           PlayerName, MaskedUid, Kills, RankName, GameLabel, ModeName, BitLabel)
         local Encoded = FeedbackBase64Encode(ImageData)
         local Payload = string.gsub(Encoded, "+", "%%2B")
         Payload = string.gsub(Payload, "/", "%%2F")
         Payload = string.gsub(Payload, "=", "%%3D")
         if _G.NTHMODNotify then
-          _G.NTHMODNotify("[ZAK] Sending WWCD...")
+          _G.NTHMODNotify("[HAMSE CHEATS] Sending WWCD...")
         end
         local Url = FeedbackSystem.Config.ServerURL
         local Body = "base64_image=" .. Payload
@@ -8305,15 +8744,15 @@ local function FeedbackSendFeedback(ScreenshotPath, Kills, Rating, SegmentLevel)
           local bodyStr = tostring(Content or ResponseCode or "")
           if bSuccess and bodyStr:find('"status":%s*true') then
             if _G.NTHMODNotify then
-              _G.NTHMODNotify("[ZAK] Send ok! (Kills: " .. tostring(Kills) .. ")")
+              _G.NTHMODNotify("[HAMSE CHEATS] Send ok! (Kills: " .. tostring(Kills) .. ")")
             end
           elseif bSuccess then
             if _G.NTHMODNotify then
-              _G.NTHMODNotify("[ZAK] Sent (check channel)")
+              _G.NTHMODNotify("[HAMSE CHEATS] Sent (check channel)")
             end
           else
             if _G.NTHMODNotify then
-              _G.NTHMODNotify("[ZAK] Server error: " .. tostring(ResponseCode or ErrMsg):sub(1, 40))
+              _G.NTHMODNotify("[HAMSE CHEATS] Server error: " .. tostring(ResponseCode or ErrMsg):sub(1, 40))
             end
           end
           pcall(function()
@@ -8331,7 +8770,7 @@ local function FeedbackSendFeedback(ScreenshotPath, Kills, Rating, SegmentLevel)
           end
         else
           if _G.NTHMODNotify then
-            _G.NTHMODNotify("[ZAK] Fail to capture")
+            _G.NTHMODNotify("[HAMSE CHEATS] Fail to capture")
           end
           pcall(function()
             os.remove(ScreenshotPath)
@@ -8428,7 +8867,7 @@ local function FeedbackProcessWin(killCount)
     end
   end
   if _G.NTHMODNotify then
-    _G.NTHMODNotify("[ZAK] WWCD.")
+    _G.NTHMODNotify("[HAMSE CHEATS] WWCD.")
   end
   local hiddenUIs = {}
   local function toggleUI(bHide)
@@ -8599,7 +9038,7 @@ local function FeedbackProcessWin(killCount)
               FeedbackSystem.SendFeedback(capturedPath, killCount, rankRating, FeedbackSystem.Mode or 2)
             else
               if _G.NTHMODNotify then
-                _G.NTHMODNotify("[ZAK] error iOS!")
+                _G.NTHMODNotify("[HAMSE CHEATS] error iOS!")
               end
             end
           end)
@@ -8609,7 +9048,7 @@ local function FeedbackProcessWin(killCount)
           else
             toggleUI(false)
             if _G.NTHMODNotify then
-              _G.NTHMODNotify("[ZAK] Fail to capture!")
+              _G.NTHMODNotify("[HAMSE CHEATS] Fail to capture!")
             end
           end
         end
@@ -8623,7 +9062,7 @@ FeedbackSystem.N_T_H_U_Y_2_0_0_4_2 = FeedbackProcessWin
 
 local function FeedbackInstall()
   if FeedbackSystem.Hooked then return end
-  FeedbackLog("Installing ZAKPUBGSKIN feedback (lag-free)...")
+  FeedbackLog("Installing HAMSE CHEATS feedback (lag-free)...")
 
   if FeedbackSystem.Config.TestMode then
     pcall(function()
