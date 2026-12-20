@@ -758,7 +758,7 @@ local VIPLicenseCore = (function()
                 constant_time_equal = constant_time_equal, name_uuid = name_uuid}
     end)()
 
-    local SESSION_KEY='__LunarLicenseSessionV8'
+    local SESSION_KEY='__LunarLicenseSessionV9'
     local function loadSession()
         local t=rawget(_G,SESSION_KEY)
         if type(t)=='table' and t.authorized==true and t.scope==licenseScope then return t end
@@ -821,13 +821,14 @@ local VIPLicenseCore = (function()
         local phase, message = 'locked', 'Enter your key to sign in.'
         local allowed, pending, generation = false, nil, 0
         local expiresAt, localDeadline
+        local recheckKey, recheckSerial, recheckBusy, recheckBusyUntil, recheckAt, recheckWorld, recheckId = nil, nil, false, nil, nil, nil, 0
         local lastRequestLatencyMs, lastResponseTime, lastResponseWorld
         local startFn, stopFn, payloadStarted, restartRequired
         local localExpiry = deps.localExpiry
         do
             local stored = loadSession()
             if stored then
-                allowed = true; expiresAt = stored.expiresAt; localDeadline = stored.expiresAt
+                allowed = true; expiresAt = stored.expiresAt; localDeadline = stored.expiresAt; recheckKey, recheckSerial = stored.key, stored.serial
                 phase, message = 'active', 'Session restored'
             end
         end
@@ -854,6 +855,7 @@ local VIPLicenseCore = (function()
         local function revoke(text, state)
             generation = generation + 1
             allowed, pending, expiresAt, localDeadline = false, nil, nil, nil
+        recheckKey, recheckSerial, recheckBusy, recheckAt = nil, nil, false, nil; recheckId = recheckId + 1
             lastRequestLatencyMs, lastResponseTime, lastResponseWorld = nil, nil, nil
             stopPayload()
             local localDenied = false
@@ -881,6 +883,10 @@ local VIPLicenseCore = (function()
             local lower = reason:sub(1, 120):lower():gsub('[_%s%-]+', ' ')
             if lower == 'max devices' or lower == 'maximum devices'
                 or lower == 'max devices reached' then return 'Max Devices' end
+        if lower:find('deactivat', 1, true) or lower == 'inactive' or lower:find('banned', 1, true) then
+            return 'Key has been Deactivated by admin'
+        end
+        if lower:find('expired', 1, true) then return 'Expired' end
             local clean = reason
             for _, field in ipairs({'key', 'serial'}) do
                 if pending and type(pending[field]) == 'string' and #pending[field] > 0 then
@@ -1077,18 +1083,91 @@ local VIPLicenseCore = (function()
                 allowed, expiresAt = true, expiry
                 localDeadline = expiry and (expiry + wall - data.rng) or nil
                 saveSession(expiresAt)
+        recheckKey, recheckSerial = key, serial
+        do local s = loadSession() if s then s.key, s.serial = key, serial end end
+        local rcNow, rcWorld = readClock() recheckAt, recheckWorld = rcNow and (rcNow + 30) or nil, rcWorld
                 if not startPayload() then return end
                 notify('Login successful.', 'active')
             end
             send()
             return true
         end
+                -- Periodic server recheck while licensed: deactivation/ban/expiry by
+        -- admin removes the player in-game. Transient failures never revoke.
+        local function recheckDue()
+            if not allowed or restartRequired or pending then return end
+            if type(recheckKey) ~= 'string' or #recheckKey == 0
+                or type(recheckSerial) ~= 'string' or #recheckSerial == 0 then return end
+            local now, world = readClock()
+            if not now then return end
+            if recheckBusy then
+                if world == recheckWorld and recheckBusyUntil and now < recheckBusyUntil then return end
+                recheckBusy = false; recheckId = recheckId + 1
+            end
+            if recheckAt and world == recheckWorld and now < recheckAt then return end
+            local timeout = tonumber(cfg.timeout) or 10
+            recheckBusy = true; recheckBusyUntil = now + timeout
+            recheckId = recheckId + 1
+            local myId, myKey, mySerial = recheckId, recheckKey, recheckSerial
+            local started, deadline = now, now + timeout
+            recheckAt, recheckWorld = now + 30, world
+            local body = 'game=' .. P.form_encode(cfg.game)
+                .. '&user_key=' .. P.form_encode(myKey)
+                .. '&serial=' .. P.form_encode(mySerial)
+            local function done(success, raw)
+                if myId ~= recheckId then return end
+                recheckBusy = false
+                if not allowed or restartRequired or recheckKey ~= myKey then return end
+                local current, worldNow = readClock()
+                if not current or worldNow ~= world or current < started or current >= deadline then return end
+                if success ~= true or type(raw) ~= 'string' or #raw == 0 or #raw > 32768 then return end
+                local ok, result = pcall(deps.decode, raw)
+                if not ok or type(result) ~= 'table' or type(result.status) ~= 'boolean' then return end
+                if result.status ~= true then
+                    if type(result.reason) ~= 'string' then return end
+                    local lower = result.reason:sub(1, 120):lower():gsub('[_%s%-]+', ' ')
+                    if lower:find('deactivat', 1, true) or lower == 'inactive'
+                        or lower:find('banned', 1, true) then
+                        clearSession(); revoke('Key has been Deactivated by admin', 'denied')
+                        notify('Key has been Deactivated by admin', 'denied'); return
+                    end
+                    if lower:find('expired', 1, true) then
+                        clearSession(); revoke('Expired', 'denied'); notify('Expired', 'denied'); return
+                    end
+                    return
+                end
+                local data = result.data
+                if type(data) ~= 'table' or type(data.token) ~= 'string' or #data.token ~= 32
+                    or not data.token:match('^[%x]+$') or not finite(data.rng) or data.rng % 1 ~= 0 then return end
+                local expected = P.md5(cfg.game .. '-' .. myKey .. '-' .. mySerial .. '-' .. cfg.secret)
+                if not P.constant_time_equal(data.token:lower(), expected) then return end
+                local expiry, validExpiry = configuredExpiry(result, data.rng)
+                if not validExpiry then return end
+                if expiry and expiry - data.rng - (current - started) <= 0 then
+                    clearSession(); revoke('Expired', 'denied'); notify('Expired', 'denied'); return
+                end
+                local okWall, wall = pcall(deps.wall)
+                expiresAt = expiry
+                localDeadline = expiry and (expiry + ((okWall and finite(wall)) and (wall - data.rng) or 0)) or nil
+                local storedSession = loadSession()
+                if storedSession then
+                    storedSession.expiresAt = localDeadline
+                    storedSession.key, storedSession.serial = myKey, mySerial
+                end
+                lastRequestLatencyMs = (current - started) * 1000
+                lastResponseTime, lastResponseWorld = current, worldNow
+            end
+            local ok, accepted = pcall(deps.post, cfg.url,
+                {['Content-Type'] = 'application/x-www-form-urlencoded'}, body, done, timeout)
+            if not ok or accepted == false then recheckBusy = false end
+        end
         function A.Login(key) if allowed then return false end; return begin(key) end
         function A.Tick()
             if allowed and (localDeadline or expiresAt) and os.time() >= (localDeadline or expiresAt) then
                 clearSession(); revoke("Expired", "denied"); return
             end
-            if not pending then return end
+            recheckDue()
+        if not pending then return end
             local now, world = readClock()
             if not now or world ~= pending.world or now < pending.started then
                 revoke('Login clock unavailable. Please try again.', 'locked'); return
@@ -1110,7 +1189,7 @@ local VIPLicenseCore = (function()
             local stored = loadSession()
             if stored and not restartRequired then
                 if stored.expiresAt and os.time() >= stored.expiresAt then clearSession(); return false end
-                allowed = true; expiresAt = stored.expiresAt; localDeadline = stored.expiresAt; return true
+                allowed = true; expiresAt = stored.expiresAt; localDeadline = stored.expiresAt; recheckKey, recheckSerial = stored.key, stored.serial; return true
             end
             return false
         end
@@ -1559,11 +1638,11 @@ end)()
     local current=_G.LunarLoginRuntime
     -- Existing runtime survives character recreation and source reload in this process.
     local expectedScope=VIPLicenseCore.Primitives.md5(VIPLicenseConfig.url.."\0"..VIPLicenseConfig.game.."\0"..VIPLicenseConfig.secret)
-    if not current or current.Scope~=expectedScope then
+    if not current or current.Scope~=expectedScope or current.AuthVersion~=2 then
         if current and current.DestroyUI then current.DestroyUI() end
         local L={Authorized=false,Pending=false,NeedsUpdate=true,WelcomeShown=false,
             Key="",Seed="",Scope=expectedScope,StorageVersion=1,Status="Enter your key",Diagnostics={HTTP=0,DeviceReads=0}}
-        _G.LunarLoginRuntime=L
+        _G.LunarLoginRuntime=L L.AuthVersion=2
         L.UIFactory=UI
         -- Identity is pinned independently of the feature-settings location.
         -- All IO is bounded and happens at startup/login, or a delayed save retry.
@@ -1789,7 +1868,7 @@ end)()
                     local d=UI.Build("welcome")
                     if d then L.WelcomeUI=d;L.WelcomeShown=true end
                 end
-                L.NeedsUpdate=not L.WelcomeShown or L.Dirty
+                L.NeedsUpdate=true -- keep auth Tick (30s server recheck) running while authorized
                 return
             end
             local p=parent()
