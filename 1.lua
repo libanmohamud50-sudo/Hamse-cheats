@@ -647,8 +647,8 @@ do
 local VIPLicenseConfig = {
     url = 'https://a.hamse.workers.dev', game = 'BGMI',
         -- Faster verification + resilient retries for weak/VPN networks.
-        timeout = 18, retryCount = 3, retryDelay = 0.6, clockSkew = 120, expiryPath = nil,
-        manualExpiry = "2026-12-31 23:59:59", tamperTolerance = 5,
+        timeout = 18, retryCount = 3, retryDelay = 0.6, clockSkew = 120, expiryPath = {"data", "expires"},
+        manualExpiry = nil, tamperTolerance = 5,
         secret = 'HAMSE_CHEATS_VIP_2026_V1',
     }
 
@@ -758,7 +758,7 @@ local VIPLicenseCore = (function()
                 constant_time_equal = constant_time_equal, name_uuid = name_uuid}
     end)()
 
-    local SESSION_KEY='__LunarLicenseSessionV7'
+    local SESSION_KEY='__LunarLicenseSessionV8'
     local function loadSession()
         local t=rawget(_G,SESSION_KEY)
         if type(t)=='table' and t.authorized==true and t.scope==licenseScope then return t end
@@ -820,14 +820,14 @@ local VIPLicenseCore = (function()
         licenseScope=P.md5(cfg.url.."\0"..cfg.game.."\0"..cfg.secret)
         local phase, message = 'locked', 'Enter your key to sign in.'
         local allowed, pending, generation = false, nil, 0
-        local expiresAt
+        local expiresAt, localDeadline
         local lastRequestLatencyMs, lastResponseTime, lastResponseWorld
         local startFn, stopFn, payloadStarted, restartRequired
         local localExpiry = deps.localExpiry
         do
             local stored = loadSession()
             if stored then
-                allowed = true; expiresAt = stored.expiresAt
+                allowed = true; expiresAt = stored.expiresAt; localDeadline = stored.expiresAt
                 phase, message = 'active', 'Session restored'
             end
         end
@@ -853,7 +853,7 @@ local VIPLicenseCore = (function()
         end
         local function revoke(text, state)
             generation = generation + 1
-            allowed, pending, expiresAt = false, nil, nil
+            allowed, pending, expiresAt, localDeadline = false, nil, nil, nil
             lastRequestLatencyMs, lastResponseTime, lastResponseWorld = nil, nil, nil
             stopPayload()
             local localDenied = false
@@ -894,15 +894,77 @@ local VIPLicenseCore = (function()
             clean = clean:gsub('[%c]', ' '):sub(1, 120)
             return clean == '' and 'Expired' or ('Expired: ' .. clean)
         end
-        local function configuredExpiry(result)
-            if cfg.expiryPath == nil then return nil, true end
-            if type(cfg.expiryPath) ~= 'table' or #cfg.expiryPath == 0 then return nil, false end
-            local v = result
-            for _, name in ipairs(cfg.expiryPath) do
-                if type(v) ~= 'table' then return nil, false end
-                v = rawget(v, name)
+        local function configuredExpiry(result, serverNow)
+            local function normalize(v)
+                if type(v) == "string" then
+                    local s = v:match("^%s*(.-)%s*$")
+                    local lower = s:lower()
+                    if lower == "lifetime" or lower == "life time" or lower == "never" or lower == "permanent" then
+                        return nil, true
+                    end
+                    local num = tonumber(s)
+                    if num ~= nil then return normalize(num) end
+                    local y, mo, d, h, mi, sec = s:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)[ T](%d%d):(%d%d):(%d%d)")
+                    if not y then
+                        y, mo, d = s:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
+                        h, mi, sec = 0, 0, 0
+                    end
+                    if y then
+                        y, mo, d = tonumber(y), tonumber(mo), tonumber(d)
+                        h, mi, sec = tonumber(h) or 0, tonumber(mi) or 0, tonumber(sec) or 0
+                        if mo >= 1 and mo <= 12 and d >= 1 and d <= 31 then
+                            local yy = mo <= 2 and y - 1 or y
+                            local era = math.floor(yy / 400)
+                            local yoe = yy - era * 400
+                            local mp = mo > 2 and mo - 3 or mo + 9
+                            local doy = math.floor((153 * mp + 2) / 5) + d - 1
+                            local doe = yoe * 365 + math.floor(yoe / 4) - math.floor(yoe / 100) + doy
+                            local days = era * 146097 + doe - 719468
+                            return days * 86400 + h * 3600 + mi * 60 + sec, true
+                        end
+                    end
+                    return nil, false
+                end
+                if not finite(v) then return nil, false end
+                if v == 0 then return nil, true end
+                if v < 0 then return nil, false end
+                if v > 100000000000 then v = v / 1000 end
+                return math.floor(v), true
             end
-            return v, finite(v) and v > 0 and v % 1 == 0
+            local data = type(result.data) == "table" and result.data or {}
+            local candidates = {}
+            if type(cfg.expiryPath) == "table" and #cfg.expiryPath > 0 then
+                local v = result
+                for _, name in ipairs(cfg.expiryPath) do
+                    if type(v) ~= "table" then v = nil; break end
+                    v = rawget(v, name)
+                end
+                candidates[#candidates + 1] = v or false
+            end
+            for _, name in ipairs({"expires", "expire", "expiry", "expires_at", "expire_at", "exp"}) do
+                candidates[#candidates + 1] = data[name] or false
+                candidates[#candidates + 1] = result[name] or false
+            end
+            for _, v in ipairs(candidates) do
+                if v ~= nil and v ~= false then
+                    local expiry, valid = normalize(v)
+                    if valid then return expiry, true end
+                end
+            end
+            if finite(serverNow) then
+                for _, name in ipairs({"remaining_seconds", "remaining", "time_left", "left_seconds"}) do
+                    local left = tonumber(data[name]) or tonumber(result[name])
+                    if left and left > 0 then return math.floor(serverNow + left), true end
+                end
+                local duration = tonumber(data.duration) or tonumber(result.duration)
+                local activated = tonumber(data.activated_at) or tonumber(data.first_used)
+                    or tonumber(result.activated_at) or tonumber(result.first_used)
+                if duration and duration > 0 and activated and activated > 0 then
+                    if activated > 100000000000 then activated = activated / 1000 end
+                    return math.floor(activated + duration), true
+                end
+            end
+            return nil, true
         end
         local function begin(key)
             if restartRequired or pending then return false end
@@ -1002,19 +1064,18 @@ local VIPLicenseCore = (function()
                 elseif math.abs(wall - data.rng) > cfg.clockSkew then
                     revoke('Phone/server clock mismatch. Check automatic time.', 'error'); return
                 end
-                local expiry, validExpiry = configuredExpiry(result)
+                local expiry, validExpiry = configuredExpiry(result, data.rng)
                 if not validExpiry then
                     revoke('Configured server expiry field is missing or invalid.', 'error'); return
                 end
                 if expiry and expiry - data.rng - (current - pending.started) <= 0 then
                     revoke('Expired', 'denied'); return
                 end
-                local fixedExpiry = localExpiry and localExpiry.GetExpiry()
-                if fixedExpiry then expiry = math.min(expiry or fixedExpiry, fixedExpiry) end
                 lastRequestLatencyMs = (current - pending.started) * 1000
                 lastResponseTime, lastResponseWorld = current, worldNow
                 pending = nil
                 allowed, expiresAt = true, expiry
+                localDeadline = expiry and (expiry + wall - data.rng) or nil
                 saveSession(expiresAt)
                 if not startPayload() then return end
                 notify('Login successful.', 'active')
@@ -1024,6 +1085,9 @@ local VIPLicenseCore = (function()
         end
         function A.Login(key) if allowed then return false end; return begin(key) end
         function A.Tick()
+            if allowed and (localDeadline or expiresAt) and os.time() >= (localDeadline or expiresAt) then
+                clearSession(); revoke("Expired", "denied"); return
+            end
             if not pending then return end
             local now, world = readClock()
             if not now or world ~= pending.world or now < pending.started then
@@ -1039,10 +1103,14 @@ local VIPLicenseCore = (function()
             end
         end
         function A.IsAuthorized()
+            if allowed and (localDeadline or expiresAt) and os.time() >= (localDeadline or expiresAt) then
+                clearSession(); revoke("Expired", "denied"); return false
+            end
             if allowed and not restartRequired then return true end
             local stored = loadSession()
             if stored and not restartRequired then
-                allowed = true; expiresAt = stored.expiresAt; return true
+                if stored.expiresAt and os.time() >= stored.expiresAt then clearSession(); return false end
+                allowed = true; expiresAt = stored.expiresAt; localDeadline = stored.expiresAt; return true
             end
             return false
         end
@@ -1068,7 +1136,12 @@ local VIPLicenseCore = (function()
             revoke('Offline script disconnected.', 'locked')
             startFn, stopFn = nil, nil
         end
-        function A.GetRemainingSeconds() return nil end
+        function A.GetRemainingSeconds()
+            if (localDeadline or expiresAt) then
+                return math.max(0, math.floor((localDeadline or expiresAt) - os.time()))
+            end
+            return nil
+        end
         function A.GetState()
             local authorized = A.IsAuthorized()
             local sample, age
@@ -1081,8 +1154,8 @@ local VIPLicenseCore = (function()
             return {
                 phase = phase, message = message, authorized = authorized,
                 sessionAuthorized = authorized, expiresAt = expiresAt,
-                accessPolicy = "game_session", expiryCheckPolicy = "login_only",
-                periodicRecheck = false, pending = pending ~= nil,
+                accessPolicy = "game_session", expiryCheckPolicy = "per_key_deadline",
+                periodicRecheck = true, pending = pending ~= nil,
                 linked = startFn ~= nil, restartRequired = restartRequired == true,
                 lastRequestLatencyMs = sample, lastRequestLatencyAgeSeconds = age,
                 latencyScope = "license_http_round_trip"
@@ -1709,7 +1782,7 @@ end)()
             L.Auth.Logout();L.Authorized=false;L.DestroyUI();L.NeedsUpdate=true;wake()
         end
         L.Update=function()
-            if L.Pending then L.Auth.Tick() end
+            L.Auth.Tick()
             if L.Dirty and (not L.SaveRetryAt or os.time()>=L.SaveRetryAt or os.time()<L.SaveRetryAt-30) then L.Save() end
             if L.Authorized then
                 if not L.WelcomeShown then
@@ -1736,7 +1809,7 @@ end)()
     _G.VIPLicenseStatus=function()
         local l=_G.LunarLoginRuntime
         return {authorized=l.Authorized,pending=l.Pending,message=l.Status,
-            periodicRecheck=false,expiryCheckPolicy="login_only",saveOK=not l.Dirty,identityState=l.Diagnostics.Identity}
+            periodicRecheck=true,expiryCheckPolicy="per_key_deadline",saveOK=not l.Dirty,identityState=l.Diagnostics.Identity}
     end
 
 end
